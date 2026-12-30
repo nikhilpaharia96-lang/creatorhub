@@ -247,3 +247,12 @@ model Review {
   @@index([productId])
   @@map("reviews")
 }
+
+/// Product thumbnails, resized in the browser before upload.
+model Image {
+  id        String   @id @default(cuid())
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@map("images")
+}

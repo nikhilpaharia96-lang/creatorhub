@@ -1,3 +1,4 @@
+import { ProductImageUpload } from "@/components/admin/product-image-upload";
 import { ProductFileUpload } from "@/components/admin/product-file-upload";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -188,6 +189,10 @@ export function ProductFormDialog({ open, onClose, onSubmit, isSubmitting, editi
           <Input label="Version" errorText={errors.version?.message} {...register("version")} />
         </div>
 
+        <ProductImageUpload
+          key={`image-${editingProduct?.id ?? "new"}`}
+          onUploaded={(url) => setValue("thumbnailUrl", url, { shouldValidate: true })}
+        />
         <Input label="Thumbnail URL" errorText={errors.thumbnailUrl?.message} {...register("thumbnailUrl")} />
         <ProductFileUpload
           key={editingProduct?.id ?? "new"}
