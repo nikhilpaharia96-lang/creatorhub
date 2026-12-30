@@ -17,4 +17,7 @@ export const authApi = {
   login: (input: LoginInput) => api.post<User>("/api/auth/login", input),
   logout: () => api.post<{ success: boolean }>("/api/auth/logout"),
   me: () => api.get<User>("/api/auth/me"),
+  updateProfile: (input: { name: string }) => api.patch<User>("/api/auth/me", input),
+  changePassword: (input: { currentPassword: string; newPassword: string }) =>
+    api.post<{ success: boolean }>("/api/auth/change-password", input),
 };

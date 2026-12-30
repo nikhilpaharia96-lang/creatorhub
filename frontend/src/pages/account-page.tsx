@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Heart, LogOut, PackageOpen, ShieldCheck, SquareArrowDown } from "lucide-react";
+import { AccountSettings } from "@/components/account-settings";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,8 @@ export function AccountPage() {
           {user.role === "ADMIN" ? <Badge variant="brand" size="sm" className="mt-1">Admin</Badge> : null}
         </div>
       </Card>
+
+      <AccountSettings name={user.name} />
 
       <ul className="flex flex-col gap-2">
         <li>

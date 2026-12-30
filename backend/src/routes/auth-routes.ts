@@ -38,7 +38,7 @@ authRouter.post("/register", async (req, res, next) => {
     });
 
     const accessToken = signAccessToken({ userId: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ userId: user.id, tokenVersion: 0 });
+    const refreshToken = signRefreshToken({ userId: user.id, tokenVersion: user.tokenVersion });
 
     res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_MAX_AGE_MS));
     res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_MAX_AGE_MS));
@@ -75,7 +75,7 @@ authRouter.post("/login", async (req, res, next) => {
     }
 
     const accessToken = signAccessToken({ userId: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ userId: user.id, tokenVersion: 0 });
+    const refreshToken = signRefreshToken({ userId: user.id, tokenVersion: user.tokenVersion });
 
     res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_MAX_AGE_MS));
     res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_MAX_AGE_MS));
@@ -98,7 +98,7 @@ authRouter.post("/refresh", async (req, res, next) => {
 
     const payload = verifyRefreshToken(token);
     const user = await prisma.user.findUnique({ where: { id: payload.userId } });
-    if (!user) {
+    if (!user || user.tokenVersion !== payload.tokenVersion) {
       next(Errors.Unauthorized());
       return;
     }
@@ -127,6 +127,45 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
     res.status(200).json({
       data: { id: user.id, email: user.email, name: user.name, role: user.role },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const profileSchema = z.object({ name: z.string().trim().min(1, "Name is required").max(120) });
+
+authRouter.patch("/me", requireAuth, async (req, res, next) => {
+  try {
+    const { name } = profileSchema.parse(req.body);
+    const user = await prisma.user.update({ where: { id: req.user!.userId }, data: { name } });
+    res.json({ data: { id: user.id, email: user.email, name: user.name, role: user.role } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8, "Password must be at least 8 characters").max(72),
+});
+
+authRouter.post("/change-password", requireAuth, async (req, res, next) => {
+  try {
+    const data = passwordSchema.parse(req.body);
+    const user = await prisma.user.findUnique({ where: { id: req.user!.userId } });
+    if (!user || !(await verifyPassword(data.currentPassword, user.passwordHash))) {
+      // 400, not 401: the session is fine, only the typed password is wrong.
+      res.status(400).json({ error: { code: "WRONG_PASSWORD", message: "Current password is incorrect" } });
+      return;
+    }
+    // Bumping tokenVersion invalidates every older refresh token.
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashPassword(data.newPassword), tokenVersion: { increment: 1 } },
+    });
+    res.cookie("accessToken", signAccessToken({ userId: updated.id, role: updated.role }), getAuthCookieOptions(ACCESS_TOKEN_MAX_AGE_MS));
+    res.cookie("refreshToken", signRefreshToken({ userId: updated.id, tokenVersion: updated.tokenVersion }), getAuthCookieOptions(REFRESH_TOKEN_MAX_AGE_MS));
+    res.json({ data: { success: true } });
   } catch (err) {
     next(err);
   }

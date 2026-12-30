@@ -97,7 +97,7 @@ const PRODUCTS: DemoProduct[] = [
     slug: "react-masterclass-course", title: "React Masterclass", category: "Courses",
     description: "A project-based React course: 12 hours of video, source code for every lesson and four portfolio-ready builds.",
     tagline: "12 hours • Projects", priceAmount: 79900, compareAtAmount: 129900,
-    version: "1.0.0", ratingAverage: 4.8, ratingCount: 88, fileSizeMb: 2400,
+    version: "1.0.0", ratingAverage: 4.8, ratingCount: 88, fileSizeMb: 1900,
   },
   {
     slug: "premiere-pro-pack", title: "Premiere Pro Edit Pack", category: "Video Editing Assets",
