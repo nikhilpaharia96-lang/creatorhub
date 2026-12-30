@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPrice } from "@/lib/format";
+import { PriceRow, ProductBadgePill, RatingLine } from "@/components/product/product-parts";
 
 function formatFileSize(bytes: number): string {
   const mb = bytes / (1024 * 1024);
@@ -73,10 +73,18 @@ export function ProductDetailPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <Badge variant="neutral" size="sm" className="self-start">
-          {product.category}
-        </Badge>
-        <h1 className="type-display-page text-text-primary">{product.title}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {product.badge ? <ProductBadgePill badge={product.badge} /> : null}
+          <Badge variant="neutral" size="sm">
+            {product.category}
+          </Badge>
+        </div>
+        <h1 className="type-heading-xl font-bold text-text-primary">{product.title}</h1>
+        {product.tagline ? <p className="type-body-small text-text-secondary">{product.tagline}</p> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <RatingLine average={product.ratingAverage} count={product.ratingCount} />
+          <span className="type-caption text-text-secondary">Version {product.version}</span>
+        </div>
         <p className="type-body text-text-secondary whitespace-pre-line">
           {product.description}
         </p>
@@ -86,8 +94,9 @@ export function ProductDetailPage() {
           <span>{formatFileSize(product.fileSizeBytes)} download</span>
         </div>
 
-        <p className="type-heading-lg text-text-primary text-tabular">
-          {formatPrice(product.priceAmount, product.currency)}
+        <PriceRow product={product} discountLabel="percentOff" />
+        <p className="type-caption text-text-secondary">
+          {product.unlimitedDownloads ? "Unlimited downloads" : "Download limit applies"} · Instant access after payment
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 mt-2">

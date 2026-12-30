@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8fb9"/><stop offset="1" stop-color="#e9c9a0"/></linearGradient><linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b8aa3"/><stop offset="1" stop-color="#26394a"/></linearGradient></defs>
+<rect width="400" height="300" fill="url(#sky)"/>
+<circle cx="300" cy="70" r="26" fill="#fde7b0" opacity=".9"/>
+<polygon points="0,170 70,100 120,150 190,80 260,155 330,105 400,160 400,200 0,200" fill="#41576b"/>
+<polygon points="0,190 60,140 130,185 210,125 290,185 360,150 400,185 400,215 0,215" fill="#2b3c4c"/>
+<rect y="200" width="400" height="100" fill="url(#lake)"/>
+<polygon points="0,215 60,262 130,225 210,278 290,225 360,255 400,225 400,200 0,200" fill="#1c2a38" opacity=".55"/>
+<circle cx="200" cy="150" r="28" fill="#0b1118" opacity=".72"/><polygon points="192,138 192,162 214,150" fill="#fff"/></svg>

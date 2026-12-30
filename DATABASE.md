@@ -1,60 +1,39 @@
-# Database Migration Guide
+# Database guide
 
-CreatorHub uses Prisma Migrate against PostgreSQL. Schema lives at
-`backend/prisma/schema.prisma`.
+PostgreSQL via **Prisma 7**. Schema: `backend/prisma/schema.prisma`. The connection
+string and seed command live in `backend/prisma.config.ts` (Prisma 7 no longer accepts
+`url` in the schema); the app connects through the `@prisma/adapter-pg` driver adapter
+(`backend/src/lib/prisma.ts`).
 
-## First-time setup
-
-```bash
-cd backend
-npx prisma generate          # generates the typed Prisma Client
-npx prisma migrate dev --name init
-```
-
-This creates the initial migration and applies it to your local database.
-
-## Creating a new migration
-
-After editing `schema.prisma`:
+## Commands
 
 ```bash
-npx prisma migrate dev --name describe_your_change
+npx prisma generate                       # typed client
+npx prisma migrate dev --name <change>    # create + apply a migration (local)
+npx prisma migrate deploy                 # apply pending migrations (production)
+npx prisma studio                         # GUI
+npm run seed                              # demo products (+ optional admin)
 ```
 
-## Applying migrations in production
+In Docker: `docker compose exec backend npx prisma migrate deploy`.
+Seeding runs from your machine (`DATABASE_URL` pointing at the exposed Postgres port),
+because the runtime image doesn't ship dev tooling.
 
-```bash
-npx prisma migrate deploy
-```
-
-`migrate deploy` only applies pending migrations -- it never generates new
-ones and never resets data.
-
-## Inspecting the database
-
-```bash
-npx prisma studio     # opens a local GUI at http://localhost:5555
-```
-
-## Current schema overview
+## Models
 
 | Model | Purpose |
 |---|---|
-| User | Customers and admins (role-based) |
-| Product | Digital products for sale |
-| Order / OrderItem | Purchases, including subtotal/discount/coupon linkage |
-| Coupon | Discount codes |
-| Entitlement | Per-user, per-product download access (count + expiry) |
-| WishlistItem | Saved-for-later products |
+| `User` | Customers and admins (`role`) |
+| `Product` | Price, `compareAtAmount` (struck-through original price), `badge`, `tagline`, `version`, admin-managed `ratingAverage`/`ratingCount`, download policy (`downloadLimit`, `unlimitedDownloads`, `downloadExpiryDays`), private `fileStorageKey` |
+| `Order` / `OrderItem` | Purchases with subtotal, discount, total, coupon link, Razorpay ids |
+| `Coupon` | Percentage or fixed discount, expiry, redemption cap |
+| `Entitlement` | Per user+product download rights; `downloadLimit = null` means unlimited |
+| `WishlistItem` | Saved products |
 
-## Rollback strategy
+Amounts are integers in the smallest currency unit (paise).
 
-Prisma Migrate does not have an automated "down" migration by default.
-To roll back:
-1. Identify the last-known-good migration.
-2. Write a new forward migration that reverses the change, or
-3. For emergencies: restore from a database backup taken before the migration ran.
+## Rollback
 
-There is currently no automated backup step in this repository -- set
-this up at the infrastructure/hosting layer before running migrations
-against production data.
+Prisma Migrate has no automatic down-migrations. Write a forward migration that reverses
+the change, or restore a backup taken before migrating. No automated backups are configured
+in this repository — set them up at the hosting layer before storing real customer data.

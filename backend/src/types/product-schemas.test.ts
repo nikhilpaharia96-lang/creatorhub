@@ -100,7 +100,56 @@ describe("createProductSchema", () => {
   });
 });
 
+describe("createProductSchema storefront fields", () => {
+  const base = {
+    slug: "my-product", title: "My Product", description: "A great product", priceAmount: 99900,
+    category: "templates", thumbnailUrl: "https://example.com/image.jpg",
+    fileStorageKey: "products/my-product.zip", fileSizeBytes: 1024,
+  };
+  it("applies defaults for the new fields", () => {
+    const result = createProductSchema.parse(base);
+    expect(result.version).toBe("1.0.0");
+    expect(result.unlimitedDownloads).toBe(false);
+    expect(result.ratingAverage).toBe(0);
+    expect(result.ratingCount).toBe(0);
+    expect(result.badge).toBeUndefined();
+    expect(result.compareAtAmount).toBeUndefined();
+  });
+  it("accepts each badge value", () => {
+    for (const badge of ["BESTSELLER", "POPULAR", "NEW", "TRENDING"]) {
+      expect(() => createProductSchema.parse({ ...base, badge })).not.toThrow();
+    }
+  });
+  it("rejects an unknown badge", () => {
+    expect(() => createProductSchema.parse({ ...base, badge: "HOT" })).toThrow();
+  });
+  it("rejects a rating above 5 or below 0", () => {
+    expect(() => createProductSchema.parse({ ...base, ratingAverage: 5.1 })).toThrow();
+    expect(() => createProductSchema.parse({ ...base, ratingAverage: -1 })).toThrow();
+  });
+  it("rejects a non-integer or zero compareAtAmount", () => {
+    expect(() => createProductSchema.parse({ ...base, compareAtAmount: 0 })).toThrow();
+    expect(() => createProductSchema.parse({ ...base, compareAtAmount: 100.5 })).toThrow();
+  });
+  it("rejects a tagline over 120 characters", () => {
+    expect(() => createProductSchema.parse({ ...base, tagline: "x".repeat(121) })).toThrow();
+  });
+  it("accepts an absolute URL or a site-relative path for the thumbnail", () => {
+    expect(() => createProductSchema.parse({ ...base, thumbnailUrl: "/seed/a.svg" })).not.toThrow();
+    expect(() => createProductSchema.parse({ ...base, thumbnailUrl: "not-a-url" })).toThrow();
+    expect(() => createProductSchema.parse({ ...base, thumbnailUrl: "/has space.svg" })).toThrow();
+  });
+});
+
 describe("updateProductSchema", () => {
+  it("accepts null to clear badge, tagline and compareAtAmount", () => {
+    const result = updateProductSchema.parse({ badge: null, tagline: null, compareAtAmount: null });
+    expect(result.badge).toBeNull();
+    expect(result.compareAtAmount).toBeNull();
+  });
+  it("still rejects null for required fields", () => {
+    expect(() => updateProductSchema.parse({ title: null })).toThrow();
+  });
   it("accepts a partial update with just one field", () => {
     const result = updateProductSchema.parse({ priceAmount: 149900 });
     expect(result.priceAmount).toBe(149900);

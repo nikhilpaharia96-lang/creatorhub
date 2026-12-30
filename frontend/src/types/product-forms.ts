@@ -14,6 +14,14 @@ export interface CreateProductInput {
   isPublished: boolean;
   downloadLimit: number;
   downloadExpiryDays: number;
+  unlimitedDownloads: boolean;
+  /** null clears the value on update; omit on create. */
+  tagline?: string | null;
+  badge?: "BESTSELLER" | "POPULAR" | "NEW" | "TRENDING" | null;
+  version: string;
+  compareAtAmount?: number | null;
+  ratingAverage: number;
+  ratingCount: number;
 }
 
 export type UpdateProductInput = Partial<CreateProductInput>;

@@ -4,7 +4,10 @@ import type {
   ProductListMeta,
   Order,
   CheckoutResponse,
+  CategorySummary,
+  EntitlementStatus,
   LibraryEntry,
+  LibraryStats,
   DownloadUrlResponse,
 } from "@/types/api";
 
@@ -34,6 +37,7 @@ export const productApi = {
       meta: ProductListMeta;
     }>,
   getBySlug: (slug: string) => api.get<Product>(`/api/products/${slug}`),
+  categories: () => api.get<CategorySummary[]>("/api/products/categories"),
 };
 
 export const orderApi = {
@@ -44,8 +48,26 @@ export const orderApi = {
   list: () => api.get<Order[]>("/api/orders"),
 };
 
+export interface LibraryParams {
+  q?: string;
+  status?: "all" | EntitlementStatus;
+  page?: number;
+  pageSize?: number;
+}
+
 export const downloadApi = {
-  library: () => api.get<LibraryEntry[]>("/api/downloads"),
+  library: (params: LibraryParams = {}) => {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") qs.set(key, String(value));
+    }
+    const query = qs.toString();
+    return apiGetWithMeta<LibraryEntry[]>(`/api/downloads${query ? `?${query}` : ""}`) as Promise<{
+      data: LibraryEntry[];
+      meta: ProductListMeta;
+    }>;
+  },
+  stats: () => api.get<LibraryStats>("/api/downloads/stats"),
   getDownloadUrl: (productId: string) =>
     api.post<DownloadUrlResponse>(`/api/downloads/${productId}`),
 };

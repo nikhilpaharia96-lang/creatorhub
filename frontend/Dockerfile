@@ -18,6 +18,8 @@ COPY frontend/ .
 # URL to be compiled in for this environment.
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ARG VITE_SUPPORT_EMAIL
+ENV VITE_SUPPORT_EMAIL=${VITE_SUPPORT_EMAIL}
 
 RUN npm run build
 

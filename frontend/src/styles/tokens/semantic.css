@@ -43,6 +43,36 @@
   --color-surface-floating: var(--color-neutral-0);
   --color-surface-overlay: rgba(15, 23, 42, 0.5); /* neutral-900 @ 50% opacity */
 
+  /* Pale brand-tinted panel (stat strips, trust bar, info banners).
+   * Decorative surface — maps to Brand Sky, never to an action token. */
+  --color-surface-tint: var(--color-sky-50);
+
+  /* ------------------------------------------------------------
+   * CATEGORY TILES + PRODUCT BADGES (added in v1.1.0)
+   * Each tile pairs a pale background with a saturated icon color.
+   * Components pick a tone by name; they never touch the hues.
+   * ------------------------------------------------------------ */
+  --color-tile-blue-bg: var(--color-brand-100);
+  --color-tile-blue-fg: var(--color-brand-600);
+  --color-tile-red-bg: var(--color-destructive-100);
+  --color-tile-red-fg: var(--color-destructive-600);
+  --color-tile-green-bg: var(--color-success-100);
+  --color-tile-green-fg: var(--color-success-600);
+  --color-tile-amber-bg: var(--color-warning-100);
+  --color-tile-amber-fg: var(--color-warning-600);
+  --color-tile-purple-bg: var(--color-purple-100);
+  --color-tile-purple-fg: var(--color-purple-600);
+  --color-tile-pink-bg: var(--color-pink-100);
+  --color-tile-pink-fg: var(--color-pink-600);
+  --color-tile-slate-bg: var(--color-neutral-100);
+  --color-tile-slate-fg: var(--color-neutral-800);
+
+  --color-badge-bestseller: var(--color-brand-600);
+  --color-badge-popular: var(--color-orange-600);
+  --color-badge-new: var(--color-success-600);
+  --color-badge-trending: var(--color-purple-600);
+  --color-rating-star: var(--color-warning-600);
+
   /* ------------------------------------------------------------
    * TEXT
    * ------------------------------------------------------------ */

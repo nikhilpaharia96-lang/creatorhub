@@ -1,55 +1,36 @@
-# SETUP.md — CreatorHub Local Setup
+# SETUP.md — CreatorHub local setup
 
-Follow these steps in order. Run backend steps from `backend/`, frontend
-steps from `frontend/`, unless noted otherwise.
+Run backend steps from `backend/`, frontend steps from `frontend/`.
 
 ## Prerequisites
 
-- Node.js 22+
-- A running PostgreSQL 16+ instance (local install, or `docker run` -- see below)
-- A Razorpay account (test mode is fine to start)
-- A Cloudflare R2 bucket (or any S3-compatible storage)
+- **Node.js 22.9 or newer** (the scripts use Node's built-in `--env-file-if-exists`)
+- PostgreSQL 16+ (local, or via Docker below)
+- A Razorpay account (test mode is fine) and a Cloudflare R2 bucket for real checkout/downloads
 
-Optional: start Postgres via Docker if you don't have it installed locally:
 ```bash
 docker run -d --name creatorhub-postgres \
   -e POSTGRES_USER=creatorhub -e POSTGRES_PASSWORD=changeme -e POSTGRES_DB=creatorhub \
   -p 5432:5432 postgres:16-alpine
 ```
 
----
-
 ## 1. Install dependencies
 
 ```bash
-cd backend
-npm install
-
-cd ../frontend
-npm install
+cd backend  && npm install
+cd ../frontend && npm install
 ```
 
 ## 2. Configure .env
 
 ```bash
-cd backend
-cp .env.example .env
-# Open .env and fill in: DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET,
-# RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
-# R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME,
-# CLIENT_ORIGIN (defaults to http://localhost:5173)
-
-cd ../frontend
-cp .env.example .env
-# VITE_API_BASE_URL defaults to http://localhost:4000
+cd backend  && cp .env.example .env
+cd ../frontend && cp .env.example .env
 ```
 
-Generate strong JWT secrets:
-```bash
-openssl rand -base64 48
-```
-Run this twice -- use a different value for JWT_ACCESS_SECRET and
-JWT_REFRESH_SECRET.
+Edit `backend/.env`: `DATABASE_URL` (e.g. `postgresql://creatorhub:changeme@localhost:5432/creatorhub`),
+two different JWT secrets (`openssl rand -base64 48`), Razorpay keys, R2 credentials,
+`CLIENT_ORIGIN=http://localhost:5173`. The backend loads `.env` itself — no extra tooling.
 
 ## 3. Run prisma generate
 
@@ -57,80 +38,70 @@ JWT_REFRESH_SECRET.
 cd backend
 npx prisma generate
 ```
-Reads prisma/schema.prisma and generates the typed Prisma Client into
-node_modules/@prisma/client. Requires network access (downloads a
-query-engine binary on first run).
+
+Prisma 7 reads the connection string from `prisma.config.ts` (not from `schema.prisma`),
+which loads `.env` automatically.
 
 ## 4. Run database migrations
 
 ```bash
 npx prisma migrate dev --name init
 ```
-Creates and applies the initial migration against the database in your
-DATABASE_URL. Use `npx prisma studio` afterward for a local GUI.
 
-## 5. Start the backend
+## 5. (Optional) Seed demo data and create your admin
 
 ```bash
-npm run dev
+# add to backend/.env first if you want an admin account:
+#   SEED_ADMIN_EMAIL=you@example.com
+#   SEED_ADMIN_PASSWORD=choose-a-strong-password
+npm run seed
 ```
-Starts on http://localhost:4000. Confirm it's up:
+
+Adds 14 demo products (one per category) and, if both `SEED_ADMIN_*` values are set,
+creates/promotes that user to ADMIN. Safe to re-run. No default credentials exist.
+
+## 6. Start the backend
+
 ```bash
+npm run dev            # http://localhost:4000
 curl http://localhost:4000/health
 ```
 
-## 6. Start the frontend
-
-In a separate terminal:
-```bash
-cd frontend
-npm run dev
-```
-Starts on http://localhost:5173.
-
-Create your first admin user: register a normal account through the
-UI, then promote it directly in the database:
-```sql
-UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
-```
-
-Razorpay webhook (local dev): Razorpay needs a public URL to send
-webhooks to. Use a tunnel:
-```bash
-ngrok http 4000
-# In the Razorpay Dashboard, set the webhook endpoint to:
-#   https://<your-ngrok-subdomain>.ngrok.io/api/orders/webhook
-# Copy the webhook signing secret into backend/.env as RAZORPAY_WEBHOOK_SECRET
-```
-
-## 7. Build for production
+## 7. Start the frontend
 
 ```bash
-# Backend
-cd backend
-npm run build
-npm run start
-
-# Frontend
-cd frontend
-npm run build
-npm run preview
+cd ../frontend
+npm run dev            # http://localhost:5173
 ```
 
-For containerized deployment instead, see README.md -> "Production
-Deployment (Docker Compose)".
+## 8. Build for production
 
----
+```bash
+cd backend  && npm run build && npm start
+cd ../frontend && npm run build && npm run preview
+```
+
+Container deployment: see README.md ("Quick start → Docker").
+
+## Run the tests
+
+```bash
+cd backend  && npm test
+cd ../frontend && npm test
+```
+
+## Try it on your phone (same Wi-Fi)
+
+1. Find your computer's LAN IP (e.g. `192.168.1.25`).
+2. `backend/.env` → `CLIENT_ORIGIN=http://192.168.1.25:5173`
+3. `frontend/.env` → `VITE_API_BASE_URL=http://192.168.1.25:4000`
+4. Start the backend, then `npm run dev -- --host` in `frontend/`.
+5. Open `http://192.168.1.25:5173` on the phone.
 
 ## Troubleshooting
 
-- PrismaClient type errors in your editor -> you haven't run step 3
-  yet, or your editor's TS server needs a restart after running it.
-- CORS errors in the browser console -> CLIENT_ORIGIN in backend/.env
-  must exactly match the frontend's origin.
-- Cookies not being set / login doesn't persist -> confirm both
-  frontend and backend are running on the same hostname (localhost vs
-  127.0.0.1 can be treated as different origins).
-- Razorpay Checkout doesn't open -> check the browser console; the
-  checkout.razorpay.com script may be blocked by an ad blocker or a
-  modified CSP in backend/src/app.ts.
+- **`PrismaClient` type errors in the editor** → run step 3, then restart the TS server.
+- **CORS errors** → `CLIENT_ORIGIN` must exactly match the frontend origin (no trailing slash).
+- **Login doesn't stick** → open frontend and backend via the same hostname (`localhost` vs `127.0.0.1` differ for cookies).
+- **"Environment variable … missing" on start** → `backend/.env` is missing a required value (see `backend/.env.example`).
+- **Library shows "coming soon" for reviews / price alerts do nothing** → expected; see Known limitations in README.md.

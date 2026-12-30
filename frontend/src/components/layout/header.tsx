@@ -1,96 +1,109 @@
-import { Link } from "react-router-dom";
-import { ShoppingCart, User as UserIcon, LogOut, Heart, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { Bell, Menu, Search, ShoppingCart } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { Badge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/ui/link-button";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/providers/auth-provider";
 import { useCart } from "@/providers/cart-provider";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/cn";
+import { MobileMenu } from "./mobile-menu";
+
+const DESKTOP_LINKS = [
+  { to: "/browse", label: "Browse" },
+  { to: "/categories", label: "Categories" },
+  { to: "/library", label: "My Library" },
+  { to: "/wishlist", label: "Wishlist" },
+];
 
 export function Header() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { items } = useCart();
+  const { showToast } = useToast();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-sticky bg-surface-base border-b border-border-default">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link to="/" className="type-heading-md text-text-primary shrink-0">
-          CreatorHub
+    <header className="sticky top-0 z-sticky border-b border-border-default bg-surface-base">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-2 px-4 sm:px-6">
+        <Button
+          variant="ghost"
+          isIconOnly
+          aria-label="Open menu"
+          className="md:hidden"
+          onClick={() => setMenuOpen(true)}
+        >
+          <Menu size={24} />
+        </Button>
+
+        <Link to="/" className="focus-ring rounded-interactive" aria-label="CreatorHub home">
+          <Logo />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 flex-1">
-          <Link to="/" className="type-body-small text-text-secondary hover:text-text-primary motion-feedback">
-            Browse
-          </Link>
+        <nav className="ml-6 hidden flex-1 items-center gap-1 md:flex" aria-label="Main">
+          {DESKTOP_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              className={({ isActive }) =>
+                cn(
+                  "focus-ring motion-feedback rounded-interactive px-3 py-2 type-body-small font-medium",
+                  isActive ? "bg-surface-tint text-text-link" : "text-text-secondary hover:text-text-primary"
+                )
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          {user ? (
-            <>
-              {user.role === "ADMIN" ? (
-                <Link to="/admin">
-                  <Button variant="ghost" size="sm" leadingIcon={<ShieldCheck size={16} />}>
-                    Admin
-                  </Button>
-                </Link>
-              ) : null}
-              <Link to="/wishlist">
-                <Button variant="ghost" size="sm" isIconOnly aria-label="View wishlist">
-                  <Heart size={20} />
-                </Button>
-              </Link>
-              <Link to="/library">
-                <Button variant="ghost" size="sm">
-                  Library
-                </Button>
-              </Link>
-              <Link to="/cart" className="relative">
-                <Button variant="ghost" size="sm" isIconOnly aria-label="View cart">
-                  <ShoppingCart size={20} />
-                </Button>
-                {items.length > 0 ? (
-                  <Badge
-                    variant="brand"
-                    size="sm"
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1"
-                  >
-                    {items.length}
-                  </Badge>
-                ) : null}
-              </Link>
-              <Button
-                variant="ghost"
+        <div className="ml-auto flex items-center md:ml-0">
+          <LinkButton to="/browse" variant="ghost" isIconOnly aria-label="Search products">
+            <Search size={24} />
+          </LinkButton>
+
+          <span className="relative">
+            <LinkButton to="/cart" variant="ghost" isIconOnly aria-label={`Cart, ${items.length} items`}>
+              <ShoppingCart size={24} />
+            </LinkButton>
+            {items.length > 0 ? (
+              <Badge
+                variant="brand"
                 size="sm"
-                isIconOnly
-                aria-label="Log out"
-                onClick={() => logout()}
+                className="pointer-events-none absolute -right-0.5 top-0.5 min-w-5 bg-interactive-primary px-1 text-text-on-accent"
               >
-                <LogOut size={20} />
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/cart" className="relative">
-                <Button variant="ghost" size="sm" isIconOnly aria-label="View cart">
-                  <ShoppingCart size={20} />
-                </Button>
-                {items.length > 0 ? (
-                  <Badge
-                    variant="brand"
-                    size="sm"
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1"
-                  >
-                    {items.length}
-                  </Badge>
-                ) : null}
-              </Link>
-              <Link to="/login">
-                <Button variant="secondary" size="sm" leadingIcon={<UserIcon size={16} />}>
-                  Sign in
-                </Button>
-              </Link>
-            </>
-          )}
+                {items.length}
+              </Badge>
+            ) : null}
+          </span>
+
+          {user ? (
+            <Button
+              variant="ghost"
+              isIconOnly
+              aria-label="Notifications"
+              onClick={() => showToast({ variant: "info", title: "You're all caught up", description: "No new notifications." })}
+            >
+              <Bell size={24} />
+            </Button>
+          ) : null}
+
+          <span className="ml-1 hidden md:inline-flex">
+            {user ? (
+              <LinkButton to="/account" variant="soft" size="sm">
+                {user.name.split(" ")[0]}
+              </LinkButton>
+            ) : (
+              <LinkButton to="/login" variant="primary" size="sm">
+                Sign in
+              </LinkButton>
+            )}
+          </span>
         </div>
       </div>
+
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </header>
   );
 }

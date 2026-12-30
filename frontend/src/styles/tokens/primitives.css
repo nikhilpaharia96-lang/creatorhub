@@ -93,6 +93,18 @@
   --color-destructive-700: #b91c1c;
 
   /* ------------------------------------------------------------
+   * COLOR — Accent hues (added in token system v1.1.0)
+   * Used ONLY through the semantic tile/badge tokens in semantic.css
+   * for category icon tiles and product badges. Never for actions.
+   * ------------------------------------------------------------ */
+  --color-purple-100: #ede9fe;
+  --color-purple-600: #7c3aed;
+  --color-pink-100: #fce7f3;
+  --color-pink-600: #db2777;
+  --color-orange-100: #ffedd5;
+  --color-orange-600: #ea580c;
+
+  /* ------------------------------------------------------------
    * SPACING
    * Standard 4px-based scale (matches Tailwind's default — reused
    * deliberately rather than inventing a bespoke scale; see

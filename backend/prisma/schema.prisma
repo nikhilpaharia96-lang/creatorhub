@@ -24,7 +24,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum UserRole {
@@ -43,6 +42,14 @@ enum PaymentProvider {
 enum DiscountType {
   PERCENTAGE
   FIXED
+}
+
+/// Merchandising label shown on product cards.
+enum ProductBadge {
+  BESTSELLER
+  POPULAR
+  NEW
+  TRENDING
 }
 
 enum OrderStatus {
@@ -88,6 +95,21 @@ model Product {
   /// (5 downloads / 365 days) but are configurable per product.
   downloadLimit     Int @default(5)
   downloadExpiryDays Int @default(365)
+  /// When true, purchases of this product get no download-count cap
+  /// (the entitlement's downloadLimit is stored as null). Expiry still applies.
+  unlimitedDownloads Boolean @default(false)
+
+  /// Storefront presentation fields.
+  tagline         String?       // short line under the title, e.g. "Next.js • Tailwind"
+  badge           ProductBadge?
+  version         String        @default("1.0.0")
+  /// Original ("was") price in paise, shown struck through. Only
+  /// meaningful when greater than priceAmount.
+  compareAtAmount Int?
+  /// Admin-managed rating summary. A per-customer review system is a
+  /// future addition; until then these are set from the admin panel.
+  ratingAverage   Float         @default(0)
+  ratingCount     Int           @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -184,7 +206,8 @@ model Entitlement {
   orderId   String
 
   downloadsUsed Int      @default(0)
-  downloadLimit Int
+  /// null = unlimited downloads (expiry still applies).
+  downloadLimit Int?
   expiresAt     DateTime
 
   createdAt DateTime @default(now())

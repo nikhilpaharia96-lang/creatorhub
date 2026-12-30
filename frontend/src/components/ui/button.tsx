@@ -188,7 +188,7 @@ import { Loader2 } from "lucide-react";
 import { useReducedMotion } from "../../lib/theme/use-reduced-motion";
 import { cn } from "../../lib/cn";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "link";
+type ButtonVariant = "primary" | "secondary" | "soft" | "outline" | "ghost" | "destructive" | "link";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonBaseProps
@@ -232,6 +232,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     "bg-interactive-primary text-text-on-accent hover:bg-interactive-primary-hover active:bg-interactive-primary-active disabled:bg-interactive-primary-disabled",
   secondary:
     "bg-interactive-secondary text-text-primary border border-border-default hover:bg-surface-raised-alt active:bg-surface-raised-alt disabled:opacity-50",
+  soft:
+    "bg-surface-tint text-text-link hover:bg-accent-subtle active:bg-accent-subtle disabled:opacity-50",
+  outline:
+    "bg-surface-base text-text-link border border-interactive-primary hover:bg-surface-tint active:bg-accent-subtle disabled:opacity-50",
   ghost:
     "bg-transparent text-text-primary hover:bg-surface-subtle active:bg-surface-raised-alt disabled:opacity-50",
   destructive:
@@ -250,6 +254,40 @@ const ICON_SIZE_PX: Record<ButtonSize, number> = {
   md: 20,
   lg: 24,
 };
+
+export interface ButtonClassOptions {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  isIconOnly?: boolean;
+  className?: string;
+}
+
+/**
+ * Class string shared by Button and LinkButton so a link that looks like a
+ * button is styled identically but renders as a real <a> (a <button> inside
+ * an <a> is invalid HTML and breaks keyboard/screen-reader behaviour).
+ */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+  isIconOnly = false,
+  className,
+}: ButtonClassOptions = {}): string {
+  return cn(
+    "inline-flex items-center justify-center",
+    "rounded-interactive",
+    "motion-feedback",
+    "focus-ring",
+    "disabled:cursor-not-allowed disabled:pointer-events-none",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+    fullWidth && "w-full",
+    isIconOnly && "px-0 aspect-square",
+    className
+  );
+}
 
 /**
  * CreatorHub primitive Button. See file header for the full
@@ -297,18 +335,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-disabled={isDisabled || undefined}
         aria-busy={isLoading || undefined}
-        className={cn(
-          "inline-flex items-center justify-center",
-          "rounded-interactive",
-          "motion-feedback",
-          "focus-ring",
-          "disabled:cursor-not-allowed disabled:pointer-events-none",
-          VARIANT_CLASSES[variant],
-          SIZE_CLASSES[size],
-          fullWidth && "w-full",
-          isIconOnly && "px-0 aspect-square",
-          className
-        )}
+        className={buttonClasses({ variant, size, fullWidth, isIconOnly, className })}
         {...rest}
       >
         {isLoading ? (

@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { param } from "../lib/params";
+import { isValidCompareAt } from "../services/pricing";
 import { Errors } from "../lib/errors";
 import { requireAuth, requireAdmin } from "../middleware/auth-middleware";
 import {
@@ -22,6 +24,13 @@ const PUBLIC_PRODUCT_SELECT = {
   thumbnailUrl: true,
   fileSizeBytes: true,
   createdAt: true,
+  tagline: true,
+  badge: true,
+  version: true,
+  compareAtAmount: true,
+  ratingAverage: true,
+  ratingCount: true,
+  unlimitedDownloads: true,
 } as const;
 
 // GET /api/products — public catalog listing, published only
@@ -130,16 +139,18 @@ productRouter.get("/admin/all", requireAuth, requireAdmin, async (req, res, next
   }
 });
 
-// GET /api/products/categories — public, distinct category list
+// GET /api/products/categories — public, categories with published-product counts
 productRouter.get("/categories", async (_req, res, next) => {
   try {
-    const categories = await prisma.product.findMany({
+    const rows = await prisma.product.groupBy({
+      by: ["category"],
       where: { isPublished: true },
-      select: { category: true },
-      distinct: ["category"],
+      _count: { _all: true },
       orderBy: { category: "asc" },
     });
-    res.status(200).json({ data: categories.map((c: { category: string }) => c.category) });
+    res.status(200).json({
+      data: rows.map((row) => ({ name: row.category, count: row._count._all })),
+    });
   } catch (err) {
     next(err);
   }
@@ -149,6 +160,11 @@ productRouter.get("/categories", async (_req, res, next) => {
 productRouter.post("/", requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const data = createProductSchema.parse(req.body);
+
+    if (!isValidCompareAt(data.priceAmount, data.compareAtAmount)) {
+      next(Errors.Validation("The original price must be higher than the sale price"));
+      return;
+    }
 
     const existing = await prisma.product.findUnique({ where: { slug: data.slug } });
     if (existing) {
@@ -168,14 +184,22 @@ productRouter.patch("/:id", requireAuth, requireAdmin, async (req, res, next) =>
   try {
     const data = updateProductSchema.parse(req.body);
 
-    const existing = await prisma.product.findUnique({ where: { id: req.params.id } });
+    const existing = await prisma.product.findUnique({ where: { id: param(req, "id") } });
     if (!existing) {
       next(Errors.NotFound("Product not found"));
       return;
     }
 
+    const effectivePrice = data.priceAmount ?? existing.priceAmount;
+    const effectiveCompareAt =
+      data.compareAtAmount !== undefined ? data.compareAtAmount : existing.compareAtAmount;
+    if (!isValidCompareAt(effectivePrice, effectiveCompareAt)) {
+      next(Errors.Validation("The original price must be higher than the sale price"));
+      return;
+    }
+
     const product = await prisma.product.update({
-      where: { id: req.params.id },
+      where: { id: param(req, "id") },
       data,
     });
     res.status(200).json({ data: product });
@@ -187,13 +211,13 @@ productRouter.patch("/:id", requireAuth, requireAdmin, async (req, res, next) =>
 // DELETE /api/products/:id — admin only
 productRouter.delete("/:id", requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const existing = await prisma.product.findUnique({ where: { id: req.params.id } });
+    const existing = await prisma.product.findUnique({ where: { id: param(req, "id") } });
     if (!existing) {
       next(Errors.NotFound("Product not found"));
       return;
     }
 
-    await prisma.product.delete({ where: { id: req.params.id } });
+    await prisma.product.delete({ where: { id: param(req, "id") } });
     res.status(200).json({ data: { success: true } });
   } catch (err) {
     next(err);
@@ -206,7 +230,7 @@ productRouter.delete("/:id", requireAuth, requireAdmin, async (req, res, next) =
 productRouter.get("/:slug", async (req, res, next) => {
   try {
     const product = await prisma.product.findUnique({
-      where: { slug: req.params.slug },
+      where: { slug: param(req, "slug") },
     });
 
     if (!product || !product.isPublished) {

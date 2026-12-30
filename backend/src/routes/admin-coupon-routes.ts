@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
+import { param } from "../lib/params";
 import { Errors } from "../lib/errors";
 import { requireAuth, requireAdmin } from "../middleware/auth-middleware";
 
@@ -62,13 +63,13 @@ adminCouponRouter.post("/", async (req, res, next) => {
 adminCouponRouter.patch("/:id", async (req, res, next) => {
   try {
     const data = z.object({ isActive: z.boolean() }).parse(req.body);
-    const existing = await prisma.coupon.findUnique({ where: { id: req.params.id } });
+    const existing = await prisma.coupon.findUnique({ where: { id: param(req, "id") } });
     if (!existing) {
       next(Errors.NotFound("Coupon not found"));
       return;
     }
     const coupon = await prisma.coupon.update({
-      where: { id: req.params.id },
+      where: { id: param(req, "id") },
       data: { isActive: data.isActive },
     });
     res.status(200).json({ data: coupon });
@@ -79,12 +80,12 @@ adminCouponRouter.patch("/:id", async (req, res, next) => {
 
 adminCouponRouter.delete("/:id", async (req, res, next) => {
   try {
-    const existing = await prisma.coupon.findUnique({ where: { id: req.params.id } });
+    const existing = await prisma.coupon.findUnique({ where: { id: param(req, "id") } });
     if (!existing) {
       next(Errors.NotFound("Coupon not found"));
       return;
     }
-    await prisma.coupon.delete({ where: { id: req.params.id } });
+    await prisma.coupon.delete({ where: { id: param(req, "id") } });
     res.status(200).json({ data: { success: true } });
   } catch (err) {
     next(err);

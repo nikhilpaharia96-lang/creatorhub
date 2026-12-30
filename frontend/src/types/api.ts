@@ -17,6 +17,8 @@ export interface User {
   role: UserRole;
 }
 
+export type ProductBadge = "BESTSELLER" | "POPULAR" | "NEW" | "TRENDING";
+
 export interface Product {
   id: string;
   slug: string;
@@ -28,6 +30,19 @@ export interface Product {
   thumbnailUrl: string;
   fileSizeBytes: number;
   createdAt: string;
+  tagline: string | null;
+  badge: ProductBadge | null;
+  version: string;
+  /** Original ("was") price in paise; only meaningful when above priceAmount. */
+  compareAtAmount: number | null;
+  ratingAverage: number;
+  ratingCount: number;
+  unlimitedDownloads: boolean;
+}
+
+export interface CategorySummary {
+  name: string;
+  count: number;
 }
 
 export interface ProductListMeta {
@@ -69,6 +84,8 @@ export interface CheckoutResponse {
   discountAmount: number;
 }
 
+export type EntitlementStatus = "available" | "exhausted" | "expired";
+
 export interface LibraryEntry {
   productId: string;
   product: {
@@ -76,18 +93,50 @@ export interface LibraryEntry {
     slug: string;
     thumbnailUrl: string;
     fileSizeBytes: number;
+    tagline: string | null;
+    version: string;
   };
+  purchasedAt: string;
   downloadsUsed: number;
-  downloadLimit: number;
+  /** null = unlimited downloads. */
+  downloadLimit: number | null;
+  /** null = unlimited downloads. */
+  downloadsRemaining: number | null;
   expiresAt: string;
-  isExpired: boolean;
-  downloadsRemaining: number;
+  status: EntitlementStatus;
+}
+
+export interface LibraryStats {
+  totalOrders: number;
+  ordersThisMonth: number;
+  totalSpent: number;
+  availableDownloads: number;
+  wishlistCount: number;
 }
 
 export interface DownloadUrlResponse {
   downloadUrl: string;
   expiresInSeconds: number;
-  downloadsRemaining: number;
+  downloadsRemaining: number | null;
+}
+
+export interface WishlistEntry extends Product {
+  addedAt: string;
+  salesCount: number;
+  /** Per-purchase download cap (ignored when unlimitedDownloads is true). */
+  downloadLimit: number;
+}
+
+export interface WishlistStats {
+  totalItems: number;
+  totalValue: number;
+  onSale: number;
+  recentlyAdded: number;
+}
+
+export interface WishlistResponse {
+  items: WishlistEntry[];
+  stats: WishlistStats;
 }
 
 export type DiscountType = "PERCENTAGE" | "FIXED";

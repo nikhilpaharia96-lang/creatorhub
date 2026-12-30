@@ -1,7 +1,14 @@
 export interface EntitlementRecord {
   expiresAt: Date;
   downloadsUsed: number;
-  downloadLimit: number;
+  /** null means unlimited downloads (expiry still applies). */
+  downloadLimit: number | null;
+}
+
+/** Remaining downloads, or null when the entitlement is unlimited. */
+export function downloadsRemaining(entitlement: EntitlementRecord): number | null {
+  if (entitlement.downloadLimit === null) return null;
+  return Math.max(0, entitlement.downloadLimit - entitlement.downloadsUsed);
 }
 
 export type DownloadGateResult =
@@ -21,8 +28,20 @@ export function checkDownloadAllowed(
   if (entitlement.expiresAt < now) {
     return { allowed: false, reason: "expired" };
   }
-  if (entitlement.downloadsUsed >= entitlement.downloadLimit) {
+  if (entitlement.downloadLimit !== null && entitlement.downloadsUsed >= entitlement.downloadLimit) {
     return { allowed: false, reason: "limit_reached" };
   }
   return { allowed: true };
+}
+
+export type EntitlementStatus = "available" | "exhausted" | "expired";
+
+/** Classifies an entitlement for display/filtering (library tabs, stats). */
+export function entitlementStatus(
+  entitlement: EntitlementRecord,
+  now: Date = new Date()
+): EntitlementStatus {
+  const gate = checkDownloadAllowed(entitlement, now);
+  if (gate.allowed) return "available";
+  return gate.reason === "expired" ? "expired" : "exhausted";
 }

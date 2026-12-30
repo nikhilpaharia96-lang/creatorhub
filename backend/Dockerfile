@@ -16,9 +16,8 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Prisma client generation requires network access to fetch the query
-# engine binary at build time — this step must succeed in the CI/build
-# environment (unlike this sandbox, which has restricted egress).
+# Prisma 7 reads prisma.config.ts; `generate` needs no database but does need
+# network access to fetch tooling, so it must run in a networked build.
 RUN npx prisma generate
 RUN npm run build
 
@@ -30,10 +29,13 @@ ENV NODE_ENV=production
 RUN addgroup -g 1001 -S nodejs && adduser -S creatorhub -u 1001
 
 COPY package.json package-lock.json* ./
+# `prisma` (the CLI) is a regular dependency so that
+# `docker compose exec backend npx prisma migrate deploy` works in this image.
 RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
 

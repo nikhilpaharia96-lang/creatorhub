@@ -21,15 +21,29 @@ export const createProductSchema = z.object({
   description: z.string().min(1),
   priceAmount: z.number().int().min(0),
   category: z.string().min(1),
-  thumbnailUrl: z.string().url(),
+  // Absolute URL (CDN/R2) or a site-relative path ("/seed/x.svg").
+  thumbnailUrl: z.union([z.string().url(), z.string().regex(/^\/[^\s]*$/, "Enter a valid URL or a path starting with /")]),
   fileStorageKey: z.string().min(1),
   fileSizeBytes: z.number().int().min(1),
   isPublished: z.boolean().default(false),
   downloadLimit: z.number().int().min(1).default(5),
   downloadExpiryDays: z.number().int().min(1).default(365),
+  unlimitedDownloads: z.boolean().default(false),
+  tagline: z.string().trim().max(120).optional(),
+  badge: z.enum(["BESTSELLER", "POPULAR", "NEW", "TRENDING"]).optional(),
+  version: z.string().trim().min(1).max(32).default("1.0.0"),
+  compareAtAmount: z.number().int().min(1).optional(),
+  ratingAverage: z.number().min(0).max(5).default(0),
+  ratingCount: z.number().int().min(0).default(0),
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
-export const updateProductSchema = createProductSchema.partial();
+// Partial update. The optional storefront fields also accept null so an admin
+// can clear them (remove a badge, tagline or struck-through price).
+export const updateProductSchema = createProductSchema.partial().extend({
+  tagline: z.string().trim().max(120).nullable().optional(),
+  badge: z.enum(["BESTSELLER", "POPULAR", "NEW", "TRENDING"]).nullable().optional(),
+  compareAtAmount: z.number().int().min(1).nullable().optional(),
+});
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;

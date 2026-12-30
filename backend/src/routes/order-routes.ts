@@ -58,14 +58,14 @@ async function grantEntitlementsForOrder(orderId: string) {
         userId: order.userId,
         productId: item.productId,
         orderId: order.id,
-        downloadLimit: item.product.downloadLimit,
+        downloadLimit: item.product.unlimitedDownloads ? null : item.product.downloadLimit,
         expiresAt,
       },
       // Re-purchase extends access rather than erroring — reasonable
       // default; downloadsUsed intentionally not reset so repeat
       // purchases don't become a free download-limit reset exploit.
       update: {
-        downloadLimit: item.product.downloadLimit,
+        downloadLimit: item.product.unlimitedDownloads ? null : item.product.downloadLimit,
         expiresAt,
         orderId: order.id,
       },
