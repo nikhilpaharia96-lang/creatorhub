@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { z } from "zod";
+import { generateSignedUploadUrl, isStorageConfigured } from "../services/storage-service";
 import { prisma } from "../lib/prisma";
 import { param } from "../lib/params";
 import { isValidCompareAt } from "../services/pricing";
@@ -157,6 +160,26 @@ productRouter.get("/categories", async (_req, res, next) => {
 });
 
 // POST /api/products — admin only, create product
+const uploadSchema = z.object({
+  fileName: z.string().min(1).max(200),
+  // fileSizeBytes is a 32-bit column.
+  size: z.number().int().min(1).max(2_000_000_000),
+});
+
+productRouter.post("/upload-url", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const { fileName, size } = uploadSchema.parse(req.body);
+    if (!isStorageConfigured()) {
+      next(Errors.Validation("File storage is not set up yet. Add your R2 keys on the server."));
+      return;
+    }
+    const key = `products/${randomUUID()}/${fileName.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    res.json({ data: { key, url: await generateSignedUploadUrl(key, size) } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 productRouter.post("/", requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const data = createProductSchema.parse(req.body);

@@ -1,9 +1,11 @@
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../config/env";
 
 const s3Client = new S3Client({
   region: "auto",
+  // Keeps browser uploads working: R2 presigned PUTs must not require a checksum.
+  requestChecksumCalculation: "WHEN_REQUIRED",
   endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: {
     accessKeyId: env.R2_ACCESS_KEY_ID,
@@ -30,4 +32,12 @@ export async function generateSignedDownloadUrl(
   });
 
   return getSignedUrl(s3Client, command, { expiresIn: SIGNED_URL_TTL_SECONDS });
+}
+
+export const isStorageConfigured = () => env.R2_ACCOUNT_ID !== "placeholder";
+
+/** Signed PUT for an admin upload. The size is signed, so a larger file is refused. */
+export function generateSignedUploadUrl(key: string, size: number): Promise<string> {
+  const command = new PutObjectCommand({ Bucket: env.R2_BUCKET_NAME, Key: key, ContentLength: size });
+  return getSignedUrl(s3Client, command, { expiresIn: 60 * 60 });
 }

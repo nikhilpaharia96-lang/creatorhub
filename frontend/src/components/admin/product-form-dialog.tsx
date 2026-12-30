@@ -1,3 +1,4 @@
+import { ProductFileUpload } from "@/components/admin/product-file-upload";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -77,6 +78,7 @@ export function ProductFormDialog({ open, onClose, onSubmit, isSubmitting, editi
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<ProductFormInput, unknown, ProductFormOutput>({
     resolver: zodResolver(productFormSchema),
@@ -187,6 +189,13 @@ export function ProductFormDialog({ open, onClose, onSubmit, isSubmitting, editi
         </div>
 
         <Input label="Thumbnail URL" errorText={errors.thumbnailUrl?.message} {...register("thumbnailUrl")} />
+        <ProductFileUpload
+          key={editingProduct?.id ?? "new"}
+          onUploaded={(key, size) => {
+            setValue("fileStorageKey", key, { shouldValidate: true });
+            setValue("fileSizeBytes", size, { shouldValidate: true });
+          }}
+        />
         <Input
           label="File storage key"
           helperText={!errors.fileStorageKey ? "R2/S3 object key — never shown to customers" : undefined}
