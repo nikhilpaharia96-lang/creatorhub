@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ShoppingCart, Check, AlertCircle, FileArchive } from "lucide-react";
+import { ProductReviews } from "@/components/product/product-reviews";
 import { productApi } from "@/lib/api/catalog-api";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { useCart } from "@/providers/cart-provider";
@@ -67,6 +68,7 @@ export function ProductDetailPage() {
   };
 
   return (
+    <>
     <div className="max-w-[1024px] mx-auto px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 md:grid-cols-2 gap-8">
       <div className="aspect-[4/3] bg-surface-subtle rounded-surface-soft overflow-hidden">
         <img src={product.thumbnailUrl} alt="" className="w-full h-full object-cover" />
@@ -122,5 +124,7 @@ export function ProductDetailPage() {
         </div>
       </div>
     </div>
+      <ProductReviews productId={product.id} />
+    </>
   );
 }

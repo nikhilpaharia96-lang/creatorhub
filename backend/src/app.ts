@@ -9,6 +9,7 @@ import { authRouter } from "./routes/auth-routes";
 import { productRouter } from "./routes/product-routes";
 import { orderRouter, orderWebhookRouter } from "./routes/order-routes";
 import { downloadRouter } from "./routes/download-routes";
+import { reviewRouter } from "./routes/review-routes";
 import { wishlistRouter } from "./routes/wishlist-routes";
 import { adminCustomerRouter } from "./routes/admin-customer-routes";
 import { adminAnalyticsRouter } from "./routes/admin-analytics-routes";
@@ -85,6 +86,7 @@ export function createApp() {
   app.use("/api/products", productRouter);
   app.use("/api/orders", orderRouter);
   app.use("/api/downloads", downloadRouter);
+  app.use("/api/reviews", reviewRouter);
   app.use("/api/wishlist", wishlistRouter);
   app.use("/api/admin/customers", adminCustomerRouter);
   app.use("/api/admin/analytics", adminAnalyticsRouter);
