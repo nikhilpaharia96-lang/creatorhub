@@ -52,6 +52,7 @@ export function AccountPage() {
           <LinkButton to="/login" fullWidth>Sign in</LinkButton>
           <LinkButton to="/register" variant="secondary" fullWidth>Create account</LinkButton>
         </div>
+        <Link to="/contact" className="focus-ring type-body-small text-center text-text-link hover:underline">Contact support</Link>
       </div>
     );
   }
@@ -73,6 +74,8 @@ export function AccountPage() {
       </Card>
 
       <AccountSettings name={user.name} />
+
+      <Link to="/contact" className="focus-ring type-body-small text-center text-text-link hover:underline">Contact support</Link>
 
       <ul className="flex flex-col gap-2">
         <li>

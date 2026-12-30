@@ -23,6 +23,7 @@ import { LibraryPage } from "@/pages/library-page";
 import { WishlistPage } from "@/pages/wishlist-page";
 import { HomePage } from "@/pages/home-page";
 import { CategoriesPage } from "@/pages/categories-page";
+import { ContactPage } from "@/pages/contact-page";
 import { AccountPage } from "@/pages/account-page";
 
 export const router = createBrowserRouter([
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "/browse", element: <CatalogPage /> },
       { path: "/categories", element: <CategoriesPage /> },
+      { path: "/contact", element: <ContactPage /> },
       { path: "/account", element: <AccountPage /> },
       { path: "/products/:slug", element: <ProductDetailPage /> },
       { path: "/login", element: <LoginPage /> },
